@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Domain Analyzer Pro</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d1117;
+      --bg2:      #161b22;
+      --bg3:      #21262d;
+      --border:   #30363d;
+      --accent:   #388bfd;
+      --accent-h: #1f6feb;
+      --green:    #3fb950;
+      --red:      #f85149;
+      --yellow:   #d29922;
+      --purple:   #a371f7;
+      --text:     #c9d1d9;
+      --text2:    #8b949e;
+      --text3:    #484f58;
+      --r:        8px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    code {
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      background: var(--bg3); padding: 1px 5px;
+      border-radius: 4px; font-size: 12px;
+    }
+
+    .container { max-width: 1500px; margin: 0 auto; padding: 0 20px; }
+
+    /* HEADER */
+    header {
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      padding: 14px 0; position: sticky; top: 0; z-index: 100;
+    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; }
+    .logo { font-size: 17px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+
+    main { padding: 28px 0 80px; }
+
+    /* CARD */
+    .card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 20px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 11px; font-weight: 600; color: var(--text2);
+      text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* FORMS */
+    label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+    input[type="text"], input[type="password"], textarea {
+      width: 100%; background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--r); color: var(--text); font-family: inherit;
+      font-size: 14px; padding: 8px 12px; outline: none; transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 130px; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: var(--r); border: none;
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-h); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--border); }
+    .btn-danger:hover { background: rgba(248,81,73,0.1); }
+
+    /* GITHUB BUTTON (per row) */
+    .btn-gh {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: var(--r);
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text2); font-family: inherit; font-size: 12px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-gh:hover { background: rgba(163,113,247,0.1); color: var(--purple); border-color: var(--purple); }
+    .btn-gh:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* CONFIG GRID */
+    .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .api-keys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 900px) { .config-grid, .api-keys-grid { grid-template-columns: 1fr; } }
+
+    /* OPTIONS */
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+    .checkbox-label input { cursor: pointer; accent-color: var(--accent); width: 14px; height: 14px; }
+
+    /* TLD CATEGORIES */
+    .tld-categories { display: flex; flex-direction: column; gap: 8px; }
+    .tld-category { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+    .tld-cat-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; user-select: none; }
+    .tld-cat-header:hover { background: rgba(255,255,255,0.03); }
+    .tld-cat-name { font-weight: 500; font-size: 13px; }
+    .tld-cat-meta { display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 12px; }
+    .tld-cat-body { padding: 2px 14px 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .tld-tag { background: var(--bg2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; font-size: 12px; color: var(--text2); cursor: pointer; transition: all 0.12s; user-select: none; }
+    .tld-tag.sel { background: rgba(56,139,253,0.12); border-color: var(--accent); color: var(--accent); }
+    .tld-count-badge { font-size: 11px; background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 1px 7px; color: var(--text2); }
+
+    /* PROGRESS */
+    .progress-section { display: none; }
+    .progress-section.visible { display: block; }
+    .prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    .prog-bar-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+    .prog-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); border-radius: 3px; transition: width 0.4s ease; width: 0%; }
+    .prog-steps { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+    .prog-step { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+    .step-dot.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .step-dot.done { background: var(--green); }
+
+    /* RESULTS */
+    .results-section { display: none; }
+    .results-section.visible { display: block; }
+    .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .results-count { font-size: 13px; color: var(--text2); }
+    .results-count strong { color: var(--text); }
+
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--bg3); }
+    th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text2); white-space: nowrap; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+    th:hover { color: var(--text); }
+    th .si { margin-left: 3px; opacity: 0.35; font-size: 10px; }
+    th.sorted .si { opacity: 1; color: var(--accent); }
+    th.no-sort { cursor: default; }
+    th.no-sort:hover { color: var(--text2); }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .domain-cell { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; font-weight: 600; color: #e6edf3; }
+
+    /* EXT BAR */
+    .ext-bar { display: flex; align-items: center; gap: 8px; }
+    .bar-track { width: 70px; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-fill.low { background: var(--green); }
+    .bar-fill.med { background: var(--yellow); }
+    .bar-fill.high { background: var(--red); }
+    .ext-count { font-size: 13px; font-weight: 600; min-width: 44px; }
+    .ext-toggle { font-size: 11px; color: var(--accent); cursor: pointer; }
+    .ext-toggle:hover { text-decoration: underline; }
+    .ext-list { display: none; margin-top: 7px; flex-wrap: wrap; gap: 4px; }
+    .ext-list.open { display: flex; }
+    .ext-chip { background: rgba(56,139,253,0.1); border: 1px solid rgba(56,139,253,0.25); border-radius: 4px; padding: 1px 6px; font-size: 11px; color: var(--accent); font-family: monospace; cursor: pointer; transition: all 0.12s; }
+    .ext-chip:hover { background: rgba(56,139,253,0.25); border-color: var(--accent); text-decoration: underline; }
+    .ext-chip.active-chip { background: rgba(63,185,80,0.1); border-color: rgba(63,185,80,0.35); color: var(--green); cursor: pointer; }
+    .ext-chip.active-chip:hover { background: rgba(63,185,80,0.22); text-decoration: underline; }
+
+    /* ACTIVE LINE */
+    .active-line { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .active-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .active-label { font-size: 12px; color: var(--green); font-weight: 600; }
+    .active-toggle { font-size: 11px; color: var(--green); cursor: pointer; opacity: 0.75; }
+    .active-toggle:hover { opacity: 1; text-decoration: underline; }
+    .active-ext-list { display: none; margin-top: 5px; flex-wrap: wrap; gap: 4px; }
+    .active-ext-list.open { display: flex; }
+
+    /* AGE */
+    .age-years { font-weight: 600; color: var(--text); font-size: 13px; }
+    .age-date { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+    /* TRENDS */
+    .trends-wrap { display: flex; align-items: center; gap: 8px; }
+    .trends-score { font-size: 13px; font-weight: 600; }
+    .trends-score.low { color: var(--text2); }
+    .trends-score.med { color: var(--yellow); }
+    .trends-score.high { color: var(--green); }
+    .kw-cell { font-size: 12px; color: var(--text2); font-style: italic; }
+    .count-val { font-size: 13px; font-weight: 600; color: var(--text); }
+
+    /* GITHUB RESULT */
+    .gh-result { display: flex; align-items: center; gap: 6px; }
+    .gh-count { font-size: 13px; font-weight: 600; color: var(--purple); }
+    .gh-label { font-size: 11px; color: var(--text2); }
+
+    /* STATUS PILLS */
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 20px; font-size: 11px; }
+    .pill-loading { background: rgba(56,139,253,0.1); color: var(--accent); }
+    .pill-na { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+
+    /* SPINNER */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { display: inline-block; width: 11px; height: 11px; border: 2px solid rgba(56,139,253,0.25); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r); padding: 11px 16px; font-size: 13px; z-index: 9999; transform: translateY(80px); opacity: 0; transition: all 0.25s; max-width: 300px; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--green); }
+    .toast.error { border-color: var(--red); }
+
+    .flex { display: flex; }
+    .gap-2 { gap: 8px; }
+    .mt-2 { margin-top: 8px; }
+    .text-muted { color: var(--text2); }
+    .text-sm { font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🔍</div>
+        Domain Analyzer Pro
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost" id="clearCacheBtn" style="font-size:12px; padding:6px 12px">🗑️ Vider le cache</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- CONFIGURATION -->
+    <div class="card">
+      <div class="card-title">⚙️ Configuration</div>
+      <div class="config-grid">
+
+        <!-- API Keys -->
+        <div>
+          <div style="font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:12px">Clés API</div>
+          <div class="api-keys-grid">
+            <div>
+              <label>Crunchbase API Key <span style="color:var(--text3)">(optionnel)</span></label>
+              <input type="password" id="crunchbaseKey" placeholder="Votre clé Crunchbase v4..." />
+              <div class="text-sm text-muted mt-2">
+                <a href="https://www.crunchbase.com/api" target="_blank">crunchbase.com/api</a>
+              </div>
+            </div>
+            <div>
+              <label>GitHub Personal Token <span style="color:var(--text3)">(optionnel — augmente limite)</span></label>
+              <input type="password" id="githubToken" placeholder="ghp_xxxxxxxxxxxx..." />
+              <div class="text-sm text-muted mt-2">
+                <a href="https://github.com/settings/tokens" target="_blank">github.com/settings/tokens</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div>
+          <div style="font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:12px">Options d'analyse</div>
+          <div class="options-list">
+            <label class="checkbox-label">
+              <input type="checkbox" id="optCache" checked>
+              Utiliser le cache local (24h)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optActive" checked>
+              Vérifier les domaines actifs (site en ligne) — A record
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optTrends" checked>
+              Google Trends (score 0–100)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optOpenCorp" checked>
+              OpenCorporates (compagnies officielles)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optCrunchbase" checked>
+              Crunchbase (nécessite une clé API)
+            </label>
+          </div>
+          <div class="mt-2" style="background:rgba(163,113,247,0.08); border:1px solid rgba(163,113,247,0.2); border-radius:var(--r); padding:10px 12px; font-size:12px; color:var(--text2)">
+            🐙 <strong style="color:var(--purple)">GitHub</strong> : bouton par domaine — cliquez sur la ligne qui vous intéresse après l'analyse
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TLD SELECTION -->
+    <div class="card">
+      <div class="card-title">
+        <span>🌐 Extensions à vérifier — <span id="tldSelCount" style="color:var(--accent)">0</span> sélectionnées</span>
+        <div class="flex gap-2">
+          <button class="btn btn-ghost" id="btnSelAll" style="font-size:11px; padding:4px 10px">Tout</button>
+          <button class="btn btn-ghost" id="btnDeselAll" style="font-size:11px; padding:4px 10px">Aucun</button>
+        </div>
+      </div>
+      <div class="tld-categories" id="tldContainer"></div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="card">
+      <div class="card-title">📋 Domaines à analyser</div>
+      <label>Un domaine par ligne — avec ou sans extension : <code>tecknix.xyz</code> ou <code>tecknix</code> ou <code>blue-tech</code></label>
+      <textarea id="domainsInput" placeholder="tecknix.xyz&#10;bluetech&#10;fast-car&#10;monsite.com&#10;tesla&#10;..."></textarea>
+      <div class="flex gap-2 mt-2" style="align-items:center; flex-wrap:wrap">
+        <button class="btn btn-primary" id="analyzeBtn">🚀 Analyser</button>
+        <button class="btn btn-danger" id="stopBtn" style="display:none">⏹ Arrêter</button>
+        <span class="text-sm text-muted" id="domainCountInfo"></span>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-section card" id="progressSection">
+      <div class="prog-header">
+        <span id="progText">Initialisation...</span>
+        <span id="progPct" style="font-weight:600; color:var(--accent)">0%</span>
+      </div>
+      <div class="prog-bar-track">
+        <div class="prog-bar-fill" id="progBar"></div>
+      </div>
+      <div class="prog-steps">
+        <div class="prog-step"><div class="step-dot" id="sd-dns"></div><span>DNS</span></div>
+        <div class="prog-step"><div class="step-dot" id="sd-active"></div><span>Sites actifs</span></div>
+        <div class="prog-step"><div class="step-dot" id="sd-rdap"></div><span>Âge domaine</span></div>
+        <div class="prog-step"><div class="step-dot" id="sd-trends"></div><span>Google Trends</span></div>
+        <div class="prog-step"><div class="step-dot" id="sd-oc"></div><span>OpenCorporates</span></div>
+        <div class="prog-step"><div class="step-dot" id="sd-cb"></div><span>Crunchbase</span></div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-section" id="resultsSection">
+      <div class="results-header">
+        <div class="results-count"><strong id="resCount">0</strong> domaines analysés</div>
+        <button class="btn btn-ghost" id="exportBtn" style="font-size:12px">📥 Exporter CSV</button>
+      </div>
+      <div class="table-wrapper">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th data-sort="domain">Domaine <span class="si">↕</span></th>
+              <th data-sort="taken">Extensions prises <span class="si">↕</span></th>
+              <th data-sort="active">Sites actifs <span class="si">↕</span></th>
+              <th data-sort="age">Âge <span class="si">↕</span></th>
+              <th class="no-sort">Mots-clés</th>
+              <th data-sort="trends">Trends (0–100) <span class="si">↕</span></th>
+              <th data-sort="opencorp">OpenCorp. <span class="si">↕</span></th>
+              <th data-sort="crunchbase">Crunchbase <span class="si">↕</span></th>
+              <th class="no-sort">GitHub 🐙</th>
+            </tr>
+          </thead>
+          <tbody id="resBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ================================================================
+   DATA
+================================================================ */
+const TLD_CATS = {
+  'Génériques populaires': ['com','net','org','io','co','ai','app','dev','me','cc','tv','info','biz','name','pro','xyz','online','site','tech','club'],
+  'Nouvelles extensions': ['store','shop','digital','agency','studio','media','blog','cloud','link','email','social','network','solutions','design','marketing','group','one','top','world','today','life','live','zone','plus','works','ninja','guru','expert','vip','space'],
+  'Europe': ['fr','de','uk','es','it','nl','be','ch','at','pt','pl','ru','eu','cz','se','no','dk','fi','ie','gr'],
+  'Amériques': ['us','ca','br','mx','ar','cl','pe','uy'],
+  'Asie / Pacifique': ['cn','jp','au','nz','in','sg','hk','tw','kr','th','vn','ph','id','my','ae'],
+  'Afrique / Moyen-Orient': ['za','ng','ke','tr','il','sa','eg']
+};
+
+let selectedTLDs = new Set();
+let results = [];
+let sortState = { col: null, dir: 'asc' };
+let aborted = false;
+let analyzing = false;
+
+/* ================================================================
+   INIT
+================================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  buildTLDUI();
+  loadSettings();
+  bindEvents();
+});
+
+/* ================================================================
+   TLD UI
+================================================================ */
+function buildTLDUI() {
+  const container = document.getElementById('tldContainer');
+  for (const [cat, tlds] of Object.entries(TLD_CATS)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'tld-category';
+
+    const header = document.createElement('div');
+    header.className = 'tld-cat-header';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = true; cb.dataset.cat = cat;
+    cb.style.cssText = 'cursor:pointer; accent-color:var(--accent)';
+
+    header.innerHTML = `<span class="tld-cat-name">${cat}</span>`;
+    const meta = document.createElement('div');
+    meta.className = 'tld-cat-meta';
+    meta.innerHTML = `<span class="tld-count-badge">${tlds.length}</span>`;
+    meta.appendChild(cb);
+    header.appendChild(meta);
+
+    const body = document.createElement('div');
+    body.className = 'tld-cat-body';
+
+    tlds.forEach(tld => {
+      selectedTLDs.add(tld);
+      const tag = document.createElement('span');
+      tag.className = 'tld-tag sel';
+      tag.textContent = `.${tld}`;
+      tag.dataset.tld = tld;
+      tag.addEventListener('click', () => {
+        if (selectedTLDs.has(tld)) { selectedTLDs.delete(tld); tag.classList.remove('sel'); }
+        else { selectedTLDs.add(tld); tag.classList.add('sel'); }
+        updateCatCb(cat, tlds, cb);
+        updateTLDCount();
+      });
+      body.appendChild(tag);
+    });
+
+    cb.addEventListener('change', (e) => {
+      e.stopPropagation();
+      tlds.forEach(tld => {
+        const t = body.querySelector(`[data-tld="${tld}"]`);
+        if (e.target.checked) { selectedTLDs.add(tld); t.classList.add('sel'); }
+        else { selectedTLDs.delete(tld); t.classList.remove('sel'); }
+      });
+      updateTLDCount();
+    });
+
+    header.addEventListener('click', (e) => {
+      if (e.target === cb || e.target.type === 'checkbox') return;
+      body.style.display = body.style.display === 'none' ? '' : 'none';
+    });
+
+    wrap.appendChild(header);
+    wrap.appendChild(body);
+    container.appendChild(wrap);
+  }
+  updateTLDCount();
+}
+
+function updateCatCb(cat, tlds, cb) {
+  const allSel = tlds.every(t => selectedTLDs.has(t));
+  const noneSel = tlds.every(t => !selectedTLDs.has(t));
+  cb.checked = allSel;
+  cb.indeterminate = !allSel && !noneSel;
+}
+
+function updateTLDCount() {
+  document.getElementById('tldSelCount').textContent = selectedTLDs.size;
+}
+
+/* ================================================================
+   EVENTS
+================================================================ */
+function bindEvents() {
+  document.getElementById('analyzeBtn').addEventListener('click', startAnalysis);
+  document.getElementById('stopBtn').addEventListener('click', () => { aborted = true; });
+  document.getElementById('exportBtn').addEventListener('click', exportCSV);
+  document.getElementById('clearCacheBtn').addEventListener('click', clearCache);
+
+  document.getElementById('btnSelAll').addEventListener('click', () => {
+    document.querySelectorAll('[data-tld]').forEach(t => { selectedTLDs.add(t.dataset.tld); t.classList.add('sel'); });
+    document.querySelectorAll('[data-cat]').forEach(cb => { cb.checked = true; cb.indeterminate = false; });
+    updateTLDCount();
+  });
+  document.getElementById('btnDeselAll').addEventListener('click', () => {
+    selectedTLDs.clear();
+    document.querySelectorAll('[data-tld]').forEach(t => t.classList.remove('sel'));
+    document.querySelectorAll('[data-cat]').forEach(cb => { cb.checked = false; cb.indeterminate = false; });
+    updateTLDCount();
+  });
+
+  document.getElementById('domainsInput').addEventListener('input', () => {
+    const n = getDomainLines().length;
+    document.getElementById('domainCountInfo').textContent = n > 0 ? `${n} domaine${n > 1 ? 's' : ''}` : '';
+  });
+
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => { if (!analyzing) sortTable(th.dataset.sort); });
+  });
+}
+
+function getDomainLines() {
+  return document.getElementById('domainsInput').value
+    .split('\n').map(l => l.trim().toLowerCase()).filter(l => l.length > 0);
+}
+
+/* ================================================================
+   SETTINGS
+================================================================ */
+function loadSettings() {
+  const cb = localStorage.getItem('da_cb_key');
+  if (cb) document.getElementById('crunchbaseKey').value = cb;
+  const gh = localStorage.getItem('da_gh_token');
+  if (gh) document.getElementById('githubToken').value = gh;
+}
+function saveSettings() {
+  const cb = document.getElementById('crunchbaseKey').value.trim();
+  cb ? localStorage.setItem('da_cb_key', cb) : localStorage.removeItem('da_cb_key');
+  const gh = document.getElementById('githubToken').value.trim();
+  gh ? localStorage.setItem('da_gh_token', gh) : localStorage.removeItem('da_gh_token');
+}
+
+/* ================================================================
+   CACHE
+================================================================ */
+const CACHE_TTL = 86400000;
+
+function getCached(key) {
+  if (!document.getElementById('optCache').checked) return undefined;
+  try {
+    const raw = localStorage.getItem(`dac_${key}`);
+    if (!raw) return undefined;
+    const { v, ts } = JSON.parse(raw);
+    if (Date.now() - ts > CACHE_TTL) { localStorage.removeItem(`dac_${key}`); return undefined; }
+    return v;
+  } catch { return undefined; }
+}
+
+function setCache(key, value) {
+  if (!document.getElementById('optCache').checked) return;
+  try { localStorage.setItem(`dac_${key}`, JSON.stringify({ v: value, ts: Date.now() })); } catch {}
+}
+
+function clearCache() {
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('dac_'));
+  keys.forEach(k => localStorage.removeItem(k));
+  showToast(`Cache vidé (${keys.length} entrées)`, 'success');
+}
+
+/* ================================================================
+   CONCURRENCY LIMITER
+================================================================ */
+class Limiter {
+  constructor(n) { this.n = n; this.running = 0; this.q = []; }
+  run(fn) {
+    return new Promise((res, rej) => {
+      this.q.push({ fn, res, rej });
+      this._tick();
+    });
+  }
+  _tick() {
+    if (this.running >= this.n || !this.q.length) return;
+    const { fn, res, rej } = this.q.shift();
+    this.running++;
+    Promise.resolve().then(fn).then(res, rej).finally(() => { this.running--; this._tick(); });
+  }
+}
+
+/* ================================================================
+   DNS CHECK (NS/SOA — domaine enregistré ?)
+================================================================ */
+async function checkDNS(domain) {
+  const ck = `dns_${domain}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=NS`,
+      { headers: { Accept: 'application/dns-json' }, signal: ctrl.signal }
+    );
+    clearTimeout(tid);
+    const d = await res.json();
+    let taken = false;
+    if (d.Status === 0 && d.Answer?.length) {
+      taken = true;
+    } else if (d.Status !== 3) {
+      const ctrl2 = new AbortController();
+      const tid2 = setTimeout(() => ctrl2.abort(), 8000);
+      const res2 = await fetch(
+        `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=SOA`,
+        { headers: { Accept: 'application/dns-json' }, signal: ctrl2.signal }
+      );
+      clearTimeout(tid2);
+      const d2 = await res2.json();
+      taken = d2.Status === 0 && d2.Answer?.length > 0;
+    }
+    setCache(ck, taken);
+    return taken;
+  } catch { return null; }
+}
+
+/* ================================================================
+   A RECORD CHECK (site actif / développé ?)
+================================================================ */
+async function checkARecord(domain) {
+  const ck = `a_${domain}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=A`,
+      { headers: { Accept: 'application/dns-json' }, signal: ctrl.signal }
+    );
+    clearTimeout(tid);
+    const d = await res.json();
+    const active = d.Status === 0 && d.Answer?.length > 0;
+    setCache(ck, active);
+    return active;
+  } catch { return null; }
+}
+
+/* ================================================================
+   DOMAIN AGE (RDAP)
+================================================================ */
+async function getDomainAge(domain) {
+  const ck = `rdap_${domain}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 14000);
+    const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!res.ok) { setCache(ck, null); return null; }
+    const d = await res.json();
+    const ev = d.events?.find(e => {
+      const a = (e.eventAction || '').toLowerCase();
+      return a === 'registration' || a === 'created';
+    });
+    if (ev?.eventDate) {
+      const created = new Date(ev.eventDate);
+      const diffMs = Date.now() - created;
+      const totalDays = Math.floor(diffMs / 86400000);
+      const years = Math.floor(totalDays / 365);
+      const months = Math.floor((totalDays % 365) / 30);
+      const result = {
+        years, months, totalDays,
+        date: created.toISOString().split('T')[0],
+        display: years > 0 ? `${years} an${years > 1 ? 's' : ''} ${months} mois` : months > 0 ? `${months} mois` : `${totalDays} jours`
+      };
+      setCache(ck, result);
+      return result;
+    }
+  } catch {}
+  setCache(ck, null);
+  return null;
+}
+
+/* ================================================================
+   KEYWORD EXTRACTION — avec dictionnaire + DP
+================================================================ */
+
+// ── Dictionnaire enrichi pour la décomposition de domaines ──────────────────
+const WORD_DICT = new Set([
+  // 2 lettres clés
+  'go','do','be','he','me','we','my','by','io','ai','bi','ok','up','is','it','an','as','at','if','in','no','of','on','or','so','to','us','id',
+  // 3 lettres — anglais courants
+  'web','net','app','api','pro','dev','lab','hub','box','kit','bot','one','two','top','new','old','big','hot','key','any','all','own','way','day','now','out','use','max',
+  'run','fly','buy','pay','get','set','put','add','cut','fit','hit','mix','fix','red','neo','geo','bio','eco','art','law','tax','car','van','air','sun','sky',
+  'map','tag','log','pin','zip','raw','nix','ify','ize','ery','ory','ary','ism','ist','ive','ful','ous','ent','ant','ion','ble','let','bit','sit','aim','ace','arc','arm',
+  'bid','buf','bus','btn','cap','csv','ctx','dns','doc','dom','dto','duo','env','faq','git','gnu','gpu','gui','gzip','img','jar','jpg','json','jsx','lib','lua','min','mkd','npm','obj','orm','pdf','pkg','png','rpc','rss','sdk','svg','tsx','txt','url','uri','utc','vim','vms','vue','wss','xml','zip',
+  // 3 lettres — français courants
+  'bon','eau','vue','voix','lien','nom','lieu','tout','prix','fois','jour','main','aide','bien','vite','vide','sur','top',
+  // 4 lettres — tech & business
+  'tech','data','info','soft','code','base','link','sync','byte','chip','core','edge','node','grid','flow','flux','snap','open','free','live','real','auto','meta','next',
+  'blue','dark','bold','easy','lean','keen','wild','last','fast','slim','flat','deep','wide','high','long','full','pure','true','safe','plus','mini','nano','mega','giga',
+  'mail','chat','shop','find','seek','load','save','send','read','view','show','play','grow','move','help','care','heal','cure','life','mind','work','team','club','band',
+  'fund','bank','coin','cash','deal','sale','rate','earn','gain','cost','plan','hold','home','room','land','city','town','park','zone','area','site','page','feed','list',
+  'user','role','form','task','test','tool','item','file','word','note','sign','memo','boot','host','port','path','root','fork','init','prod','beta','demo','alfa',
+  'nova','novo','volt','atom','apex','axis','iris','star','moon','fire','wave','wind','rain','seed','leaf','tree','rock','iron','silk','gold','lime','rose','sage','jade',
+  'time','date','year','week','hour','step','loop','sort','rank','mark','flag','lock','drop','swap','copy','clip','trim','wrap','fade','zoom','blur','crop','scan',
+  'ping','push','pull','poll','hook','mesh','pipe','wire','cord','cast','beam','bold','bond','book','boom','boon','brow','buck','bulk','bump','burn','busy','cafe','call',
+  'calm','camp','card','cart','case','cave','cent','chat','chef','cite','clam','clan','clap','clay','clip','clog','cola','cold','come','coop','cope','cord','corn','coup',
+  'cram','crew','crop','ctrl','cube','curl','dame','dare','dart','dawn','dear','deck','dent','dine','disk','dive','dock','dojo','dome','done','dope','dorm','dose','dove',
+  'draw','drip','dual','dusk','dust','duty','each','earn','ease','edit','envy','epic','even','exam','face','fact','fair','fake','fame','farm','fate','feel','feet','fell',
+  'felt','fern','fill','firm','five','flag','flap','flat','flaw','flea','fled','flew','flip','flit','flog','fond','font','fool','fore','fort','four','fowl','fray','free',
+  'frog','from','fuel','fume','funk','fury','fuse','gate','gave','gaze','gear','gent','gift','gist','glow','glue','glut','gnaw','good','gore','gown','grab','gray','grit',
+  'gust','hack','hail','hale','half','hall','halt','hand','hang','hard','hare','harm','harp','hash','hate','haul','have','haze','head','heap','heat','heel','heir','hero',
+  'hike','hill','hint','hire','hole','holy','hone','hood','hoop','hope','horn','hose','hour','huge','hull','hung','hunt','hurl','hymn','icon','idle','imam','inch','into',
+  'iris','isle','itch','item','jail','jest','jets','jolt','jump','just','keen','kind','king','kiss','knob','know','lack','laid','lame','lamp','lane','lark','lash','last',
+  'late','laud','lave','lawn','lean','leap','lend','lens','levy','lilt','lime','line','lion','loft','logo','loom','lore','lorn','loss','loud','lure','lurk','lust','lyre',
+  'mace','made','mage','maid','make','mall','malt','mane','many','mare','mars','mart','mast','mate','maze','meal','mean','meet','melt','memo','mere','mile','mill','mist',
+  'mode','molt','monk','mood','more','mote','much','muon','muse','mute','myth','nail','nape','navy','near','neck','need','neon','nest','news','nick','noon','norm','nose',
+  'null','oath','odds','once','only','onto','open','oral','oval','oven','over','owed','oxen','pace','pack','pact','page','pail','pair','pale','palm','pave','peak','peel',
+  'peer','pelt','perk','perm','pest','pile','pill','plot','plow','ploy','plum','plus','poem','pole','poll','polo','pool','pore','pose','post','pour','pray','prey','prod',
+  'prop','prow','pump','pact','quiz','rack','rage','raid','rail','rand','rang','rant','rash','real','reap','reel','rein','rely','rent','rest','riot','rise','risk','rite',
+  'roam','roar','robe','rode','rogue','rook','rope','rout','rove','ruin','rush','rust','rut','sail','sake','sand','sane','sang','sank','sash','seal','seam','sear','sect',
+  'self','serf','shed','shin','shoe','shot','shut','side','sift','sing','sink','sire','size','skew','skip','slab','slid','slim','slip','slot','slow','slur','smug','snag',
+  'snap','soar','sock','sold','sole','some','song','soot','sort','soul','span','spec','spin','spit','spot','spun','stem','stem','stew','stir','stun','such','suit','sung',
+  'sunk','swap','swat','sway','tame','tang','tape','tare','taut','teal','tend','term','than','that','thaw','them','then','they','thin','this','thou','thus','tide','tier',
+  'tilt','tiny','tire','toll','tomb','tone','tore','torn','tote','tour','tout','tow','trod','trot','true','tube','tuft','turf','turn','tusk','twin','type','typo','upon',
+  'used','vain','vale','vast','veil','vein','vest','vibe','vice','vile','vine','void','volt','vow','wail','wake','walk','wall','wand','wane','warp','wart','watt','weed',
+  'weld','whet','whim','whip','whom','wick','wide','wild','will','wilt','wily','wine','wing','wink','wisp','with','woe','woke','womb','writ','yawn','yell','yore','zero',
+  // 5 lettres
+  'cloud','smart','quick','light','clear','clean','fresh','solid','share','build','brand','media','video','audio','photo','graph','store','trade','money','price',
+  'order','point','group','level','stage','place','space','world','local','extra','super','ultra','multi','omni','cyber','digi','agile','pivot','drive','track',
+  'block','chain','spark','flash','click','slide','shift','touch','focus','learn','think','speak','write','solve','boost','scale','reach','serve','guide','coach',
+  'teach','train','offer','power','force','speed','delta','alpha','omega','prime','elite','craft','forge','blend','merge','stack','layer','scout','route','quest',
+  'grant','pulse','radar','fleet','nexus','relay','token','vault','arena','modal','alert','badge','event','draft','quote','pitch','board','panel','frame','table',
+  'chart','shape','theme','style','color','print','pixel','curve','angle','match','catch','batch','patch','fetch','north','south','globe','ocean','river','mount',
+  'field','haven','crest','crown','blade','lance','worth','insta','topia','verse','scape','works','lytic','matic','tizer','about','above','actor','added','after',
+  'again','ahead','aimed','allow','along','among','angel','angle','angry','annex','apart','apply','arena','arise','asked','asset','atlas','avoid','awake','award',
+  'basic','begin','below','bench','blaze','bless','blood','bloom','blown','board','bonus','bound','brain','brave','break','bring','broad','broke','buyer','bytes',
+  'cache','civic','claim','clash','class','climb','clone','close','coach','coast','color','comic','coral','count','cover','craft','crane','crawl','crazy','cream',
+  'cubic','curve','cycle','dance','debug','defer','dense','depot','depth','depot','droid','embed','email','empty','enter','entry','equip','event','every','exact',
+  'exist','fight','first','fixed','flame','fleet','float','flyer','front','frost','gauge','giver','glide','gloss','green','gross','guest','guild','heart','heavy',
+  'hinge','inner','input','intel','intro','issue','jumbo','layer','leads','least','legal','lever','limit','liner','logic','lower','lucky','lyric','magic','major',
+  'maker','maybe','merge','minor','modal','money','month','motif','music','never','night','nicer','ninja','noble','noise','notch','novel','nurse','occur','offer',
+  'often','onion','other','outer','owned','owner','panel','patch','pause','phone','pilot','pitch','pixel','pixel','pizza','pixel','place','plain','plane','plant',
+  'plate','plaza','pluck','press','price','print','prior','proof','prose','queen','query','queue','quick','quiet','quota','rapid','raise','react','recap','regex',
+  'repay','reply','reset','rider','rigid','river','robot','round','rover','ruler','sauna','scope','score','scout','serif','seven','shape','shelf','shift','short',
+  'shout','sight','since','sixth','sixty','skill','slash','slope','smart','snack','solar','solve','space','spend','spoke','squad','stake','stamp','stand','stark',
+  'start','state','stats','steam','steel','stern','stock','stood','study','style','surge','sweet','swift','sword','table','taste','their','there','third','those',
+  'three','throw','tidal','tiger','timer','title','today','token','topic','total','touch','tower','trace','trail','treat','trend','trial','troop','truck','trust',
+  'tweak','twice','twist','ultra','under','unity','until','usage','valid','value','vapor','viral','visit','vital','vivid','vocal','voter','waste','watch','water',
+  'wheel','where','which','while','white','whole','whose','wider','women','works','worth','write','yield','young','youth','zippy',
+  // 6-8 lettres
+  'launch','market','social','agency','studio','design','create','simple','mobile','secure','health','wealth','growth','impact','energy','system','engine',
+  'digital','signal','stream','bridge','anchor','source','origin','target','filter','render','update','deploy','manage','access','budget','client','report',
+  'review','notify','search','connect','network','content','project','product','service','support','global','region','portal','center','summit','zenith',
+  'sphere','prism','nimble','robust','stable','custom','native','remote','online','master','expert','school','campus','clinic','garden','harbor','castle',
+  'temple','circle','rocket','voyage','safari','nomad','pioneer','horizon','quantum','matrix','kernel','socket','buffer','analytic','insight','monitor',
+  'collect','deliver','process','contact','protect','publish','request','require','resolve','restore','revenue','session','suggest','summary','address',
+  'archive','arrange','attempt','attract','average','benefit','between','browser','capture','catalog','channel','charter','checkin','command','compare',
+  'compile','complex','control','convert','counter','culture','current','dataset','default','diagram','display','dispute','dynamic','element','enhance',
+  'example','explore','factory','feature','forward','gallery','generic','handler','history','hosting','include','install','instant','integer','interact',
+  'invoice','journal','keyword','landing','library','listing','logical','mapping','message','metrics','monitor','monthly','natural','offline','operate',
+  'optimal','organic','outlook','package','partner','pathway','payment','percent','perfect','perform','picture','platform','pointer','popular','preview',
+  'primary','privacy','profile','program','promise','promote','protect','provide','quantum','ranking','reading','receive','recover','refresh','regular',
+  'release','replace','require','reserve','respond','results','runtime','samples','sandbox','scanner','segment','service','setting','sharing','sidebar',
+  'snippet','spatial','starter','storage','student','success','support','surface','testing','traffic','trigger','twitter','typical','unified','upgrade',
+  'usually','version','website','welcome','widgets','without','workers','wrapper','youtube',
+  // Mots français courants dans les domaines
+  'aide','atout','avant','actu','beau','bien','chez','clair','court','droit','facile','faire','fois','fort','frais','grand','haut','ideal','jour',
+  'juste','libre','lien','lieu','loin','main','monde','moyen','neuf','nom','ouvert','plein','plus','prix','propre','rapide','riche','rouge',
+  'seul','simple','style','tout','vrai','vite','vide','zero','agence','avenir','boutique','bureau','conseil','creation','emploi','espace',
+  'famille','formation','groupe','habitat','internet','jardin','jeune','maison','marche','metier','musique','nature','projet','qualite',
+  'reseau','sante','securite','service','societe','solution','sport','travail','voyage'
+]);
+
+// ── Décomposition DP + fallback greedy ──────────────────────────────────────
+function dpSplit(str) {
+  const n = str.length;
+  const canReach = new Array(n + 1).fill(false);
+  const parent   = new Array(n + 1).fill(-1);
+  canReach[0] = true;
+
+  for (let i = 1; i <= n; i++) {
+    // Essaie les mots les plus longs d'abord (j le plus petit possible)
+    for (let j = Math.max(0, i - 16); j < i; j++) {
+      if (!canReach[j]) continue;
+      const w = str.slice(j, i);
+      if (w.length >= 2 && WORD_DICT.has(w)) {
+        if (!canReach[i] || j < parent[i]) {   // préfère le mot le plus long
+          canReach[i] = true;
+          parent[i] = j;
+        }
+      }
+    }
+  }
+
+  // Cas 1 : découpe complète trouvée
+  if (canReach[n]) {
+    const words = [];
+    let pos = n;
+    while (pos > 0) { words.unshift(str.slice(parent[pos], pos)); pos = parent[pos]; }
+    return words;
+  }
+
+  // Cas 2 : fallback greedy — extrait les mots connus, garde le reste intact
+  const result = [];
+  let i = 0;
+  while (i < str.length) {
+    let matched = false;
+    for (let len = Math.min(16, str.length - i); len >= 2; len--) {
+      if (WORD_DICT.has(str.slice(i, i + len))) {
+        result.push(str.slice(i, i + len));
+        i += len;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      // Collecte les caractères inconnus jusqu'au prochain mot connu
+      let end = i + 1;
+      outer: while (end < str.length) {
+        for (let len = Math.min(16, str.length - end); len >= 3; len--) {
+          if (WORD_DICT.has(str.slice(end, end + len))) break outer;
+        }
+        end++;
+      }
+      result.push(str.slice(i, end));
+      i = end;
+    }
+  }
+  // Ne retourner le fallback que si on a réellement découpé quelque chose
+  return result.length > 1 ? result : null;
+}
+
+function extractKeywords(domain) {
+  // 1. Retirer l'extension TLD
+  const allTLDs = Object.values(TLD_CATS).flat().sort((a, b) => b.length - a.length);
+  let name = domain.toLowerCase();
+  for (const tld of allTLDs) {
+    if (name.endsWith(`.${tld}`)) { name = name.slice(0, -(tld.length + 1)); break; }
+  }
+  if (name.includes('.')) name = name.split('.')[0];
+
+  // 2. Retirer les chiffres pour les séparer
+  const raw = name.replace(/[^a-z0-9]/g, ' ');
+
+  // 3. Diviser sur séparateurs explicites + chiffres (garde les chiffres comme tokens)
+  let parts = raw.split(/[\s\-\_]+/).filter(Boolean);
+
+  // 4. Pour chaque partie : CamelCase → DP/greedy → fallback
+  const finalParts = [];
+  for (const part of parts) {
+    // CamelCase
+    const cc = part.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+    if (cc !== part) { finalParts.push(...cc.split(' ').filter(Boolean)); continue; }
+
+    // DP + greedy fallback
+    const split = dpSplit(part);
+    if (split && split.length > 1) { finalParts.push(...split); continue; }
+
+    // Fallback : garder tel quel
+    finalParts.push(part);
+  }
+
+  return finalParts.join(' ');
+}
+
+/* ================================================================
+   OPEN DOMAIN IN NEW TAB
+================================================================ */
+function openDomain(domainName, tld) {
+  window.open(`https://${domainName}.${tld}`, '_blank', 'noopener,noreferrer');
+}
+
+/* ================================================================
+   GOOGLE TRENDS
+================================================================ */
+
+/* ── Pool de proxies CORS (fallback chain) ──────────────────────────────── */
+const CORS_PROXIES = [
+  'https://corsproxy.io/?',
+  'https://api.allorigins.win/raw?url=',
+  'https://api.codetabs.com/v1/proxy/?quest='
+];
+
+async function fetchViaProxy(url, timeoutMs = 20000) {
+  let lastErr;
+  for (const proxy of CORS_PROXIES) {
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+      const res = await fetch(proxy + encodeURIComponent(url), { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (res.ok) return res;
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('All proxies failed');
+}
+
+async function getTrendsScore(keyword) {
+  if (!keyword || !document.getElementById('optTrends').checked) return null;
+  const ck = `trends_${keyword.toLowerCase()}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+  try {
+    // Step 1 : explore → récupère le widget TIMESERIES
+    const req1 = JSON.stringify({
+      comparisonItem: [{ keyword, geo: '', time: 'today 12-m' }],
+      category: 0, property: ''
+    });
+    const url1 = `https://trends.google.com/trends/api/explore?hl=en-US&tz=0&req=${encodeURIComponent(req1)}`;
+    const res1 = await fetchViaProxy(url1);
+    const txt1 = (await res1.text()).replace(/^\)\]\}',?\n?/, '').trim();
+    const j1 = JSON.parse(txt1);
+    const widget = j1.widgets?.find(w => w.id === 'TIMESERIES');
+    if (!widget) throw new Error('no TIMESERIES widget');
+
+    // Step 2 : multiline → données temporelles
+    const url2 = `https://trends.google.com/trends/api/widgetdata/multiline?hl=en-US&tz=0&req=${encodeURIComponent(JSON.stringify(widget.request))}&token=${encodeURIComponent(widget.token)}&geo=`;
+    const res2 = await fetchViaProxy(url2);
+    const txt2 = (await res2.text()).replace(/^\)\]\}',?\n?/, '').trim();
+    const j2 = JSON.parse(txt2);
+    const values = j2.default?.timelineData?.map(d => d.value?.[0] ?? 0) ?? [];
+    if (!values.length) throw new Error('no timeline values');
+    const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+    setCache(ck, avg);
+    return avg;
+  } catch (e) {
+    console.warn('[Trends]', keyword, e.message);
+    setCache(ck, null);
+    return null;
+  }
+}
+
+/* ================================================================
+   OPENCORPORATES
+================================================================ */
+async function getOpenCorpCount(name) {
+  if (!document.getElementById('optOpenCorp').checked) return null;
+  const ck = `oc_${name.toLowerCase()}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+
+  // URL simplifiée — sans &fields= qui peut causer des erreurs sur certains endpoints
+  const url = `https://api.opencorporates.com/v0.4/companies/search?q=${encodeURIComponent(name)}&per_page=1&format=json`;
+
+  // 1er essai : direct (OpenCorporates supporte CORS)
+  // 2ème essai : via proxy (si bloqué par firewall / rate limit)
+  const fetchers = [
+    async () => {
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), 12000);
+      try { return await fetch(url, { signal: c.signal }); } finally { clearTimeout(t); }
+    },
+    () => fetchViaProxy(url, 15000)
+  ];
+
+  for (const fn of fetchers) {
+    try {
+      const res = await fn();
+      if (!res.ok) { console.warn('[OpenCorp] HTTP', res.status, name); continue; }
+      const d = await res.json();
+      const count = d.results?.total_count ?? null;
+      setCache(ck, count);
+      return count;
+    } catch (e) { console.warn('[OpenCorp]', name, e.message); }
+  }
+
+  setCache(ck, null);
+  return null;
+}
+
+/* ================================================================
+   CRUNCHBASE
+================================================================ */
+async function getCrunchbaseCount(name, apiKey) {
+  if (!document.getElementById('optCrunchbase').checked || !apiKey) return null;
+  const ck = `cb_${name.toLowerCase()}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 12000);
+    const res = await fetch(
+      `https://api.crunchbase.com/api/v4/autocompletes?query=${encodeURIComponent(name)}&collection_ids=organizations&limit=25&user_key=${apiKey}`,
+      { signal: ctrl.signal }
+    );
+    clearTimeout(tid);
+    if (!res.ok) throw new Error('cb failed');
+    const d = await res.json();
+    const count = d.count ?? d.entities?.length ?? null;
+    setCache(ck, count);
+    return count;
+  } catch { setCache(ck, null); return null; }
+}
+
+/* ================================================================
+   GITHUB (on-demand, per row)
+================================================================ */
+async function getGithubCount(name) {
+  const ck = `gh_${name.toLowerCase()}`;
+  const cached = getCached(ck);
+  if (cached !== undefined) return cached;
+  try {
+    const token = document.getElementById('githubToken').value.trim();
+    const headers = { 'Accept': 'application/vnd.github.v3+json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 12000);
+    const res = await fetch(
+      `https://api.github.com/search/repositories?q=${encodeURIComponent(name)}+in:name&per_page=1`,
+      { headers, signal: ctrl.signal }
+    );
+    clearTimeout(tid);
+    if (res.status === 403) { showToast('GitHub : rate limit atteint. Ajoutez un token.', 'error'); return null; }
+    if (!res.ok) throw new Error('gh failed');
+    const d = await res.json();
+    const count = d.total_count ?? null;
+    setCache(ck, count);
+    return count;
+  } catch { return null; }
+}
+
+/* Called when user clicks GitHub button on a specific row */
+async function checkGithubForRow(idx) {
+  if (results[idx].githubCount === 'loading') return;
+  results[idx].githubCount = 'loading';
+  updateRow(idx);
+  results[idx].githubCount = await getGithubCount(results[idx].domainName);
+  updateRow(idx);
+}
+
+/* ================================================================
+   MAIN ANALYSIS
+================================================================ */
+async function startAnalysis() {
+  const domains = getDomainLines();
+  if (!domains.length) { showToast('Entrez au moins un domaine', 'error'); return; }
+  if (!selectedTLDs.size) { showToast('Sélectionnez au moins une extension TLD', 'error'); return; }
+
+  saveSettings();
+  aborted = false;
+  analyzing = true;
+  results = [];
+
+  const cbKey = document.getElementById('crunchbaseKey').value.trim();
+  const tlds = [...selectedTLDs];
+  const total = domains.length;
+  const doActive = document.getElementById('optActive').checked;
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('stopBtn').style.display = '';
+  document.getElementById('progressSection').classList.add('visible');
+  document.getElementById('resultsSection').classList.add('visible');
+  document.getElementById('resBody').innerHTML = '';
+
+  // Init rows
+  domains.forEach((domain, i) => {
+    results.push({
+      i, input: domain,
+      domainName: domain.includes('.') ? domain.split('.')[0] : domain,
+      keywords: extractKeywords(domain),
+      takenExt: [], totalTaken: 0,
+      activeExt: [], totalActive: 'loading',
+      ageData: 'loading',
+      trendsScore: 'loading',
+      ocCount: 'loading',
+      cbCount: cbKey ? 'loading' : null,
+      githubCount: null   // null = not checked yet (on-demand)
+    });
+    appendRow(i);
+  });
+  updateResCount();
+
+  /* ---- PHASE 1: DNS ---- */
+  stepSet('dns', 'active');
+  const totalDNS = total * tlds.length;
+  let dnsDone = 0;
+  setProgress(0, `Phase 1/5 — DNS : ${total} × ${tlds.length} TLDs = ${totalDNS} vérifications`);
+
+  const dnsLim = new Limiter(30);
+  await Promise.all(domains.map(async (domain) => {
+    if (aborted) return;
+    const name = domain.includes('.') ? domain.split('.')[0] : domain;
+    const idx = results.findIndex(r => r.input === domain);
+    const tldRes = await Promise.all(tlds.map(tld =>
+      dnsLim.run(async () => {
+        if (aborted) return { tld, taken: null };
+        const taken = await checkDNS(`${name}.${tld}`);
+        dnsDone++;
+        setProgress((dnsDone / totalDNS) * 30, `DNS : ${dnsDone} / ${totalDNS}`);
+        return { tld, taken };
+      })
+    ));
+    results[idx].takenExt = tldRes.filter(r => r.taken === true).map(r => r.tld);
+    results[idx].totalTaken = results[idx].takenExt.length;
+    if (!doActive) results[idx].totalActive = null;
+    updateRow(idx);
+  }));
+
+  stepSet('dns', 'done');
+  if (aborted) { finishAnalysis(); return; }
+
+  /* ---- PHASE 2: A RECORD (sites actifs) ---- */
+  stepSet('active', 'active');
+
+  if (doActive) {
+    const allTakenPairs = results.flatMap(r =>
+      r.takenExt.map(tld => ({ domain: r.input, name: r.domainName, tld }))
+    );
+    const totalA = allTakenPairs.length;
+    let aDone = 0;
+    setProgress(30, `Phase 2/5 — Sites actifs : ${totalA} vérifications A record...`);
+
+    const aLim = new Limiter(20);
+    // Group by domain for updating rows
+    const aResultsMap = {};
+    results.forEach(r => { aResultsMap[r.input] = []; });
+
+    await Promise.all(allTakenPairs.map(({ domain, name, tld }) =>
+      aLim.run(async () => {
+        if (aborted) return;
+        const active = await checkARecord(`${name}.${tld}`);
+        if (active) aResultsMap[domain].push(tld);
+        aDone++;
+        if (totalA > 0) setProgress(30 + (aDone / totalA) * 12, `Sites actifs : ${aDone} / ${totalA}`);
+        // Update row progressively
+        const idx = results.findIndex(r => r.input === domain);
+        results[idx].activeExt = [...aResultsMap[domain]];
+        results[idx].totalActive = results[idx].activeExt.length;
+        updateRow(idx);
+      })
+    ));
+  } else {
+    results.forEach((r, i) => { results[i].totalActive = null; results[i].activeExt = []; });
+    setProgress(42, 'Sites actifs : désactivé');
+  }
+
+  stepSet('active', 'done');
+  if (aborted) { finishAnalysis(); return; }
+
+  /* ---- PHASE 3: RDAP ---- */
+  stepSet('rdap', 'active');
+  let rdapDone = 0;
+  setProgress(42, 'Phase 3/5 — Âge des domaines (RDAP)...');
+  const rdapLim = new Limiter(5);
+  await Promise.all(domains.map(domain =>
+    rdapLim.run(async () => {
+      if (aborted) return;
+      const idx = results.findIndex(r => r.input === domain);
+      results[idx].ageData = await getDomainAge(domain);
+      rdapDone++;
+      setProgress(42 + (rdapDone / total) * 18, `RDAP : ${rdapDone} / ${total}`);
+      updateRow(idx);
+    })
+  ));
+  stepSet('rdap', 'done');
+  if (aborted) { finishAnalysis(); return; }
+
+  /* ---- PHASE 4: TRENDS ---- */
+  stepSet('trends', 'active');
+  let trendsDone = 0;
+  setProgress(60, 'Phase 4/5 — Google Trends...');
+  const trendsLim = new Limiter(2);
+  await Promise.all(domains.map(domain =>
+    trendsLim.run(async () => {
+      if (aborted) return;
+      const idx = results.findIndex(r => r.input === domain);
+      results[idx].trendsScore = await getTrendsScore(results[idx].keywords);
+      trendsDone++;
+      setProgress(60 + (trendsDone / total) * 15, `Trends : ${trendsDone} / ${total}`);
+      updateRow(idx);
+    })
+  ));
+  stepSet('trends', 'done');
+  if (aborted) { finishAnalysis(); return; }
+
+  /* ---- PHASE 5: COMPANIES ---- */
+  stepSet('oc', 'active');
+  stepSet('cb', 'active');
+  let compDone = 0;
+  setProgress(75, 'Phase 5/5 — Compagnies...');
+  const compLim = new Limiter(5);
+  await Promise.all(domains.map(domain =>
+    compLim.run(async () => {
+      if (aborted) return;
+      const idx = results.findIndex(r => r.input === domain);
+      const name = results[idx].domainName;
+      const [oc, cb] = await Promise.all([
+        getOpenCorpCount(name),
+        getCrunchbaseCount(name, cbKey)
+      ]);
+      results[idx].ocCount = oc;
+      results[idx].cbCount = cb;
+      compDone++;
+      setProgress(75 + (compDone / total) * 25, `Compagnies : ${compDone} / ${total}`);
+      updateRow(idx);
+    })
+  ));
+  stepSet('oc', 'done');
+  stepSet('cb', 'done');
+  finishAnalysis();
+}
+
+function finishAnalysis() {
+  analyzing = false;
+  setProgress(100, aborted ? '⚠️ Analyse arrêtée' : '✅ Analyse terminée — Cliquez 🐙 sur un domaine pour checker GitHub');
+  document.getElementById('analyzeBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  updateResCount();
+  if (!aborted) showToast(`${results.length} domaine${results.length > 1 ? 's' : ''} analysé${results.length > 1 ? 's' : ''} !`, 'success');
+}
+
+/* ================================================================
+   TABLE RENDERING
+================================================================ */
+function appendRow(idx) {
+  const tr = document.createElement('tr');
+  tr.id = `row_${idx}`;
+  document.getElementById('resBody').appendChild(tr);
+  renderRow(idx, tr);
+}
+
+function updateRow(idx) {
+  const tr = document.getElementById(`row_${idx}`);
+  if (tr) renderRow(idx, tr);
+}
+
+function renderRow(idx, tr) {
+  const r = results[idx];
+  const totalTLDs = selectedTLDs.size;
+  const pct = totalTLDs > 0 ? (r.totalTaken / totalTLDs) * 100 : 0;
+  const barCls = pct < 30 ? 'low' : pct < 60 ? 'med' : 'high';
+  const numCol = barCls === 'low' ? 'var(--green)' : barCls === 'med' ? 'var(--yellow)' : 'var(--red)';
+  const extListId = `el_${idx}`;
+  const activeListId = `al_${idx}`;
+
+  // Extensions taken cell
+  const extCell = `
+    <div class="ext-bar">
+      <div class="bar-track"><div class="bar-fill ${barCls}" style="width:${pct.toFixed(1)}%"></div></div>
+      <span class="ext-count" style="color:${numCol}">${r.totalTaken}/${totalTLDs}</span>
+      ${r.takenExt.length ? `<span class="ext-toggle" onclick="toggleExt('${extListId}')">▾ voir</span>` : ''}
+    </div>
+    <div class="ext-list" id="${extListId}">
+      ${r.takenExt.map(e => `<span class="ext-chip" onclick="openDomain('${r.domainName}','${e}')" title="Ouvrir ${r.domainName}.${e}">.${e}</span>`).join('')}
+    </div>
+  `;
+
+  // Active sites cell
+  let activeCell = '';
+  if (!document.getElementById('optActive').checked) {
+    activeCell = `<span class="pill pill-na">Désactivé</span>`;
+  } else if (r.totalActive === 'loading') {
+    activeCell = `<span class="pill pill-loading"><span class="spinner"></span></span>`;
+  } else if (r.totalActive === null) {
+    activeCell = `<span class="pill pill-na">N/A</span>`;
+  } else {
+    const pctA = r.totalTaken > 0 ? Math.round((r.totalActive / r.totalTaken) * 100) : 0;
+    activeCell = `
+      <div class="active-line">
+        <div class="active-dot"></div>
+        <span class="active-label">${r.totalActive} / ${r.totalTaken}</span>
+        <span style="font-size:11px; color:var(--text2)">(${pctA}% actifs)</span>
+        ${r.activeExt.length ? `<span class="active-toggle" onclick="toggleExt('${activeListId}')">▾ voir</span>` : ''}
+      </div>
+      <div class="active-ext-list" id="${activeListId}">
+        ${r.activeExt.map(e => `<span class="ext-chip active-chip" onclick="openDomain('${r.domainName}','${e}')" title="Ouvrir ${r.domainName}.${e}">.${e}</span>`).join('')}
+      </div>
+    `;
+  }
+
+  // GitHub cell
+  let ghCell = '';
+  if (r.githubCount === null) {
+    ghCell = `<button class="btn-gh" onclick="checkGithubForRow(${idx})">🐙 GitHub</button>`;
+  } else if (r.githubCount === 'loading') {
+    ghCell = `<span class="pill pill-loading"><span class="spinner"></span> GitHub...</span>`;
+  } else if (r.githubCount === undefined || r.githubCount === -1) {
+    ghCell = `<span class="pill pill-na">Erreur</span><br><button class="btn-gh" style="margin-top:4px; font-size:11px" onclick="checkGithubForRow(${idx})">↺ Retry</button>`;
+  } else {
+    ghCell = `
+      <div class="gh-result">
+        <span class="gh-count">${Number(r.githubCount).toLocaleString('fr-FR')}</span>
+        <span class="gh-label">repos</span>
+      </div>
+      <button class="btn-gh" style="margin-top:4px; font-size:11px; padding:2px 7px" onclick="checkGithubForRow(${idx})">↺</button>
+    `;
+  }
+
+  tr.innerHTML = `
+    <td><span class="domain-cell">${escHtml(r.input)}</span></td>
+    <td>${extCell}</td>
+    <td>${activeCell}</td>
+    <td>${renderAge(r.ageData)}</td>
+    <td><span class="kw-cell">${escHtml(r.keywords)}</span></td>
+    <td>${renderTrends(r.trendsScore)}</td>
+    <td>${renderCount(r.ocCount)}</td>
+    <td>${renderCount(r.cbCount)}</td>
+    <td>${ghCell}</td>
+  `;
+}
+
+function renderAge(v) {
+  if (v === 'loading') return `<span class="pill pill-loading"><span class="spinner"></span></span>`;
+  if (!v) return `<span class="pill pill-na">N/A</span>`;
+  return `<div><div class="age-years">${escHtml(v.display)}</div><div class="age-date">${v.date}</div></div>`;
+}
+
+function renderTrends(v) {
+  if (v === 'loading') return `<span class="pill pill-loading"><span class="spinner"></span></span>`;
+  if (!document.getElementById('optTrends').checked) return `<span class="pill pill-na">Désactivé</span>`;
+  if (v === null || v === undefined) return `<span class="pill pill-na">N/A</span>`;
+  const cls = v < 20 ? 'low' : v < 50 ? 'med' : 'high';
+  return `<div class="trends-wrap">
+    <div class="bar-track" style="width:50px"><div class="bar-fill ${cls}" style="width:${v}%"></div></div>
+    <span class="trends-score ${cls}">${v}</span>
+  </div>`;
+}
+
+function renderCount(v) {
+  if (v === 'loading') return `<span class="pill pill-loading"><span class="spinner"></span></span>`;
+  if (v === null || v === undefined) return `<span class="pill pill-na">N/A</span>`;
+  return `<span class="count-val">${Number(v).toLocaleString('fr-FR')}</span>`;
+}
+
+function toggleExt(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+function updateResCount() {
+  document.getElementById('resCount').textContent = results.length;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ================================================================
+   PROGRESS HELPERS
+================================================================ */
+function setProgress(pct, text) {
+  document.getElementById('progBar').style.width = `${Math.min(100, pct).toFixed(1)}%`;
+  document.getElementById('progPct').textContent = `${Math.round(pct)}%`;
+  document.getElementById('progText').textContent = text;
+}
+
+function stepSet(id, state) {
+  const d = document.getElementById(`sd-${id}`);
+  if (d) d.className = `step-dot ${state}`;
+}
+
+/* ================================================================
+   TABLE SORT
+================================================================ */
+function sortTable(col) {
+  if (sortState.col === col) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+  else { sortState.col = col; sortState.dir = 'asc'; }
+
+  const val = r => {
+    switch (col) {
+      case 'domain':     return r.input;
+      case 'taken':      return r.totalTaken;
+      case 'active':     return typeof r.totalActive === 'number' ? r.totalActive : -1;
+      case 'age':        return r.ageData?.totalDays ?? -1;
+      case 'trends':     return typeof r.trendsScore === 'number' ? r.trendsScore : -1;
+      case 'opencorp':   return typeof r.ocCount === 'number' ? r.ocCount : -1;
+      case 'crunchbase': return typeof r.cbCount === 'number' ? r.cbCount : -1;
+      default: return 0;
+    }
+  };
+
+  results.sort((a, b) => {
+    const av = val(a), bv = val(b);
+    if (av < bv) return sortState.dir === 'asc' ? -1 : 1;
+    if (av > bv) return sortState.dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  const tbody = document.getElementById('resBody');
+  tbody.innerHTML = '';
+  results.forEach((r, i) => {
+    r.i = i;
+    const tr = document.createElement('tr');
+    tr.id = `row_${i}`;
+    tbody.appendChild(tr);
+    renderRow(i, tr);
+  });
+
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    th.classList.remove('sorted');
+    const si = th.querySelector('.si');
+    if (si) si.textContent = '↕';
+  });
+  const active = document.querySelector(`th[data-sort="${col}"]`);
+  if (active) {
+    active.classList.add('sorted');
+    const si = active.querySelector('.si');
+    if (si) si.textContent = sortState.dir === 'asc' ? '↑' : '↓';
+  }
+}
+
+/* ================================================================
+   CSV EXPORT
+================================================================ */
+function exportCSV() {
+  if (!results.length) { showToast('Aucun résultat à exporter', 'error'); return; }
+
+  const headers = [
+    'Domaine', 'Mots-clés',
+    'Extensions prises', 'Total TLDs checkés', '% pris', 'Extensions (liste)',
+    'Sites actifs', 'Extensions actives (liste)',
+    'Date création', 'Âge',
+    'Trends (0-100)', 'OpenCorporates', 'Crunchbase', 'GitHub repos'
+  ];
+
+  const rows = results.map(r => [
+    r.input,
+    r.keywords,
+    r.totalTaken,
+    selectedTLDs.size,
+    selectedTLDs.size > 0 ? Math.round((r.totalTaken / selectedTLDs.size) * 100) : 0,
+    r.takenExt.join(' | '),
+    typeof r.totalActive === 'number' ? r.totalActive : '',
+    r.activeExt.join(' | '),
+    r.ageData?.date ?? '',
+    r.ageData?.display ?? '',
+    r.trendsScore ?? '',
+    r.ocCount ?? '',
+    r.cbCount ?? '',
+    typeof r.githubCount === 'number' ? r.githubCount : ''
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `domains-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exporté !', 'success');
+}
+
+/* ================================================================
+   TOAST
+================================================================ */
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
