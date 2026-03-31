@@ -211,6 +211,13 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .spinner { display: inline-block; width: 11px; height: 11px; border: 2px solid rgba(56,139,253,0.25); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
 
+    /* BATCH OVERVIEW */
+    .batch-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .batch-dot { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 4px; font-size: 11px; border: 1px solid var(--border); color: var(--text2); background: var(--bg3); transition: all 0.2s; white-space: nowrap; }
+    .batch-dot.active { background: rgba(56,139,253,0.12); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .batch-dot.done { background: rgba(63,185,80,0.1); border-color: rgba(63,185,80,0.35); color: var(--green); }
+    .batch-dot.aborted { background: rgba(248,81,73,0.08); border-color: rgba(248,81,73,0.3); color: var(--red); }
+
     /* TOAST */
     .toast { position: fixed; bottom: 20px; right: 20px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r); padding: 11px 16px; font-size: 13px; z-index: 9999; transform: translateY(80px); opacity: 0; transition: all 0.25s; max-width: 300px; }
     .toast.show { transform: translateY(0); opacity: 1; }
@@ -294,6 +301,26 @@
               Crunchbase (nécessite une clé API)
             </label>
           </div>
+
+          <!-- BATCH CONFIG -->
+          <div class="mt-2" style="background:rgba(56,139,253,0.07); border:1px solid rgba(56,139,253,0.2); border-radius:var(--r); padding:12px;">
+            <div style="font-size:11px; font-weight:600; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px">📦 Mode batch (grands volumes)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end;">
+              <div>
+                <label>Taille du batch</label>
+                <input type="text" id="batchSize" value="500" style="width:100%" />
+                <div style="font-size:11px; color:var(--text3); margin-top:3px">domaines par fichier CSV</div>
+              </div>
+              <div>
+                <label>Entre chaque batch</label>
+                <select id="batchPause" style="width:100%; background:var(--bg3); border:1px solid var(--border); border-radius:var(--r); color:var(--text); font-family:inherit; font-size:14px; padding:8px 12px; outline:none;">
+                  <option value="auto">Automatique (enchaîner)</option>
+                  <option value="pause">Pause manuelle</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           <div class="mt-2" style="background:rgba(163,113,247,0.08); border:1px solid rgba(163,113,247,0.2); border-radius:var(--r); padding:10px 12px; font-size:12px; color:var(--text2)">
             🐙 <strong style="color:var(--purple)">GitHub</strong> : bouton par domaine — cliquez sur la ligne qui vous intéresse après l'analyse
           </div>
@@ -327,6 +354,19 @@
 
     <!-- PROGRESS -->
     <div class="progress-section card" id="progressSection">
+      <!-- Global batch overview -->
+      <div id="batchOverview" style="display:none; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--border)">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <span style="font-size:12px; font-weight:600; color:var(--text2)">PROGRESSION GLOBALE</span>
+          <span id="batchOverviewLabel" style="font-size:12px; color:var(--accent); font-weight:600"></span>
+        </div>
+        <div class="prog-bar-track" style="height:8px; margin-bottom:8px">
+          <div class="prog-bar-fill" id="globalProgBar" style="background:linear-gradient(90deg,var(--green),var(--accent))"></div>
+        </div>
+        <div class="batch-dots" id="batchDots"></div>
+      </div>
+
+      <!-- Current batch progress -->
       <div class="prog-header">
         <span id="progText">Initialisation...</span>
         <span id="progPct" style="font-weight:600; color:var(--accent)">0%</span>
@@ -341,6 +381,15 @@
         <div class="prog-step"><div class="step-dot" id="sd-trends"></div><span>Google Trends</span></div>
         <div class="prog-step"><div class="step-dot" id="sd-oc"></div><span>OpenCorporates</span></div>
         <div class="prog-step"><div class="step-dot" id="sd-cb"></div><span>Crunchbase</span></div>
+      </div>
+
+      <!-- Pause between batches -->
+      <div id="batchPausePanel" style="display:none; margin-top:14px; padding:12px; background:rgba(56,139,253,0.07); border:1px solid rgba(56,139,253,0.2); border-radius:var(--r); align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <span id="batchPauseText" style="font-size:13px; color:var(--text)"></span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" id="batchNextBtn" style="font-size:12px; padding:6px 14px">▶ Lancer le batch suivant</button>
+          <button class="btn btn-danger" id="batchStopAllBtn" style="font-size:12px; padding:6px 14px">⏹ Tout arrêter</button>
+        </div>
       </div>
     </div>
 
@@ -395,6 +444,12 @@ let results = [];
 let sortState = { col: null, dir: 'asc' };
 let aborted = false;
 let analyzing = false;
+
+// Batch state
+let batchQueue = [];       // array of domain arrays
+let batchIndex = 0;        // current batch index
+let batchResults = [];     // CSV results per batch (already exported)
+let batchPauseResolve = null; // resolve fn when user clicks "next"
 
 /* ================================================================
    INIT
@@ -482,9 +537,11 @@ function updateTLDCount() {
    EVENTS
 ================================================================ */
 function bindEvents() {
-  document.getElementById('analyzeBtn').addEventListener('click', startAnalysis);
+  document.getElementById('analyzeBtn').addEventListener('click', startBatchAnalysis);
   document.getElementById('stopBtn').addEventListener('click', () => { aborted = true; });
-  document.getElementById('exportBtn').addEventListener('click', exportCSV);
+  document.getElementById('batchNextBtn').addEventListener('click', () => { if (batchPauseResolve) { batchPauseResolve(); batchPauseResolve = null; } });
+  document.getElementById('batchStopAllBtn').addEventListener('click', () => { aborted = true; if (batchPauseResolve) { batchPauseResolve(); batchPauseResolve = null; } });
+  document.getElementById('exportBtn').addEventListener('click', () => exportBatchCSV(batchIndex + 1));
   document.getElementById('clearCacheBtn').addEventListener('click', clearCache);
 
   document.getElementById('btnSelAll').addEventListener('click', () => {
@@ -1021,15 +1078,118 @@ async function checkGithubForRow(idx) {
 }
 
 /* ================================================================
-   MAIN ANALYSIS
+   BATCH ORCHESTRATOR
 ================================================================ */
-async function startAnalysis() {
-  const domains = getDomainLines();
-  if (!domains.length) { showToast('Entrez au moins un domaine', 'error'); return; }
+async function startBatchAnalysis() {
+  const allDomains = getDomainLines();
+  if (!allDomains.length) { showToast('Entrez au moins un domaine', 'error'); return; }
   if (!selectedTLDs.size) { showToast('Sélectionnez au moins une extension TLD', 'error'); return; }
 
-  saveSettings();
+  const batchSize = Math.max(1, parseInt(document.getElementById('batchSize').value) || 500);
+  const autoContinue = document.getElementById('batchPause').value === 'auto';
+
+  // Slice into batches
+  batchQueue = [];
+  for (let i = 0; i < allDomains.length; i += batchSize) {
+    batchQueue.push(allDomains.slice(i, i + batchSize));
+  }
+  batchIndex = 0;
+  batchResults = [];
   aborted = false;
+
+  // Show global batch overview if more than 1 batch
+  const overviewEl = document.getElementById('batchOverview');
+  const dotsEl = document.getElementById('batchDots');
+  if (batchQueue.length > 1) {
+    overviewEl.style.display = '';
+    dotsEl.innerHTML = batchQueue.map((b, i) =>
+      `<span class="batch-dot" id="bdot_${i}">Batch ${i + 1} <span style="opacity:0.6">(${b.length})</span></span>`
+    ).join('');
+    updateGlobalProgress();
+  } else {
+    overviewEl.style.display = 'none';
+  }
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('stopBtn').style.display = '';
+
+  for (batchIndex = 0; batchIndex < batchQueue.length; batchIndex++) {
+    if (aborted) break;
+
+    // Mark dot active
+    setBatchDot(batchIndex, 'active');
+    updateGlobalProgress();
+
+    // Run analysis for this batch
+    await startAnalysis(batchQueue[batchIndex], batchIndex + 1, batchQueue.length);
+
+    if (!aborted) {
+      // Auto-export CSV for this batch
+      exportBatchCSV(batchIndex + 1);
+      setBatchDot(batchIndex, 'done');
+    } else {
+      setBatchDot(batchIndex, 'aborted');
+    }
+    updateGlobalProgress();
+
+    // If more batches remain and not aborted
+    if (!aborted && batchIndex < batchQueue.length - 1) {
+      if (autoContinue) {
+        // Small pause to let browser breathe
+        await new Promise(r => setTimeout(r, 800));
+      } else {
+        // Show pause panel and wait for user
+        const pausePanel = document.getElementById('batchPausePanel');
+        pausePanel.style.display = 'flex';
+        document.getElementById('batchPauseText').textContent =
+          `✅ Batch ${batchIndex + 1}/${batchQueue.length} terminé — ${batchQueue[batchIndex].length} domaines exportés. Prêt pour le batch ${batchIndex + 2}.`;
+        await new Promise(r => { batchPauseResolve = r; });
+        pausePanel.style.display = 'none';
+        if (aborted) break;
+      }
+    }
+  }
+
+  // All done
+  document.getElementById('analyzeBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('batchPausePanel').style.display = 'none';
+
+  if (batchQueue.length > 1) {
+    const done = batchQueue.filter((_, i) => i < batchIndex || (!aborted && i === batchIndex)).length;
+    showToast(aborted
+      ? `Arrêté après ${done} batch(es) — ${done} CSV téléchargé(s)`
+      : `✅ ${batchQueue.length} batches terminés — ${batchQueue.length} CSV téléchargés`, 'success');
+  }
+}
+
+function setBatchDot(i, state) {
+  const el = document.getElementById(`bdot_${i}`);
+  if (el) el.className = `batch-dot ${state}`;
+}
+
+function updateGlobalProgress() {
+  const done = document.querySelectorAll('.batch-dot.done').length;
+  const total = batchQueue.length;
+  const pct = total > 1 ? Math.round((done / total) * 100) : 0;
+  const bar = document.getElementById('globalProgBar');
+  if (bar) bar.style.width = `${pct}%`;
+  const lbl = document.getElementById('batchOverviewLabel');
+  if (lbl) lbl.textContent = `${done} / ${total} batches — ${pct}%`;
+}
+
+/* ================================================================
+   MAIN ANALYSIS (single batch)
+================================================================ */
+async function startAnalysis(domains, batchNum, totalBatches) {
+  if (!domains) {
+    // Called directly without batch wrapper (shouldn't happen but safety)
+    domains = getDomainLines();
+    batchNum = 1; totalBatches = 1;
+  }
+  if (!domains.length) return;
+
+  saveSettings();
   analyzing = true;
   results = [];
 
@@ -1037,9 +1197,8 @@ async function startAnalysis() {
   const tlds = [...selectedTLDs];
   const total = domains.length;
   const doActive = document.getElementById('optActive').checked;
+  const batchLabel = totalBatches > 1 ? ` — Batch ${batchNum}/${totalBatches}` : '';
 
-  document.getElementById('analyzeBtn').disabled = true;
-  document.getElementById('stopBtn').style.display = '';
   document.getElementById('progressSection').classList.add('visible');
   document.getElementById('resultsSection').classList.add('visible');
   document.getElementById('resBody').innerHTML = '';
@@ -1066,7 +1225,7 @@ async function startAnalysis() {
   stepSet('dns', 'active');
   const totalDNS = total * tlds.length;
   let dnsDone = 0;
-  setProgress(0, `Phase 1/5 — DNS : ${total} × ${tlds.length} TLDs = ${totalDNS} vérifications`);
+  setProgress(0, `Phase 1/5 — DNS : ${total} × ${tlds.length} TLDs = ${totalDNS} vérifications${batchLabel}`);
 
   const dnsLim = new Limiter(30);
   await Promise.all(domains.map(async (domain) => {
@@ -1194,11 +1353,57 @@ async function startAnalysis() {
 
 function finishAnalysis() {
   analyzing = false;
-  setProgress(100, aborted ? '⚠️ Analyse arrêtée' : '✅ Analyse terminée — Cliquez 🐙 sur un domaine pour checker GitHub');
-  document.getElementById('analyzeBtn').disabled = false;
-  document.getElementById('stopBtn').style.display = 'none';
+  const batchLabel = batchQueue.length > 1 ? ` (Batch ${batchIndex + 1}/${batchQueue.length})` : '';
+  setProgress(100, aborted ? '⚠️ Analyse arrêtée' : `✅ Analyse terminée${batchLabel} — Cliquez 🐙 sur un domaine pour checker GitHub`);
+  // Note: analyzeBtn and stopBtn are managed by the batch orchestrator
   updateResCount();
-  if (!aborted) showToast(`${results.length} domaine${results.length > 1 ? 's' : ''} analysé${results.length > 1 ? 's' : ''} !`, 'success');
+}
+
+/* ================================================================
+   BATCH CSV EXPORT
+================================================================ */
+function exportBatchCSV(batchNum) {
+  if (!results.length) return;
+
+  const headers = [
+    'Domaine', 'Mots-clés',
+    'Extensions prises', 'Total TLDs checkés', '% pris', 'Extensions (liste)',
+    'Sites actifs', 'Extensions actives (liste)',
+    'Date création', 'Âge',
+    'Trends (0-100)', 'OpenCorporates', 'Crunchbase', 'GitHub repos'
+  ];
+
+  const rows = results.map(r => [
+    r.input, r.keywords,
+    r.totalTaken, selectedTLDs.size,
+    selectedTLDs.size > 0 ? Math.round((r.totalTaken / selectedTLDs.size) * 100) : 0,
+    r.takenExt.join(' | '),
+    typeof r.totalActive === 'number' ? r.totalActive : '',
+    r.activeExt.join(' | '),
+    r.ageData?.date ?? '', r.ageData?.display ?? '',
+    r.trendsScore ?? '', r.ocCount ?? '', r.cbCount ?? '',
+    typeof r.githubCount === 'number' ? r.githubCount : ''
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+
+  const date = new Date().toISOString().slice(0, 10);
+  const pad = String(batchNum).padStart(2, '0');
+  const filename = batchQueue.length > 1
+    ? `domains-batch-${pad}-${date}.csv`
+    : `domains-${date}.csv`;
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+
+  if (batchQueue.length > 1) {
+    showToast(`📥 ${filename} téléchargé (${results.length} domaines)`, 'success');
+  }
 }
 
 /* ================================================================
@@ -1391,50 +1596,6 @@ function sortTable(col) {
   }
 }
 
-/* ================================================================
-   CSV EXPORT
-================================================================ */
-function exportCSV() {
-  if (!results.length) { showToast('Aucun résultat à exporter', 'error'); return; }
-
-  const headers = [
-    'Domaine', 'Mots-clés',
-    'Extensions prises', 'Total TLDs checkés', '% pris', 'Extensions (liste)',
-    'Sites actifs', 'Extensions actives (liste)',
-    'Date création', 'Âge',
-    'Trends (0-100)', 'OpenCorporates', 'Crunchbase', 'GitHub repos'
-  ];
-
-  const rows = results.map(r => [
-    r.input,
-    r.keywords,
-    r.totalTaken,
-    selectedTLDs.size,
-    selectedTLDs.size > 0 ? Math.round((r.totalTaken / selectedTLDs.size) * 100) : 0,
-    r.takenExt.join(' | '),
-    typeof r.totalActive === 'number' ? r.totalActive : '',
-    r.activeExt.join(' | '),
-    r.ageData?.date ?? '',
-    r.ageData?.display ?? '',
-    r.trendsScore ?? '',
-    r.ocCount ?? '',
-    r.cbCount ?? '',
-    typeof r.githubCount === 'number' ? r.githubCount : ''
-  ]);
-
-  const csv = [headers, ...rows]
-    .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-    .join('\r\n');
-
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `domains-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('CSV exporté !', 'success');
-}
 
 /* ================================================================
    TOAST
